@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Schedule — sched-notify</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-alt: #F8FAFC;
+    --bg-hover: #F1F5F9;
+    --border: #E2E8F0;
+    --border-strong: #CBD5E1;
+    --text-1: #0F172A;
+    --text-2: #475569;
+    --text-3: #94A3B8;
+    --primary: #4F46E5;
+    --primary-hover: #4338CA;
+    --primary-bg: #EEF2FF;
+    --status-scheduled: #3B82F6;
+    --status-scheduled-bg: #DBEAFE;
+    --status-completed: #10B981;
+    --status-completed-bg: #D1FAE5;
+    --status-conflict: #DC2626;
+    --status-conflict-bg: #FEE2E2;
+    --font-display: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+
+  body {
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-1);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Top bar — shared with dispatch.html */
+  .topbar {
+    height: 52px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .top-left { display: flex; align-items: center; gap: 28px; }
+  .brand {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-1);
+    letter-spacing: -0.01em;
+  }
+  .brand .dot { color: var(--primary); padding: 0 1px; }
+  .top-nav { display: flex; gap: 2px; }
+  .top-nav a {
+    padding: 6px 12px;
+    font-size: 13px;
+    color: var(--text-2);
+    text-decoration: none;
+    border-radius: 6px;
+    font-weight: 500;
+  }
+  .top-nav a:hover { background: var(--bg-hover); color: var(--text-1); }
+  .top-nav a.active { color: var(--text-1); background: var(--bg-alt); }
+
+  .user-picker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text-1);
+  }
+  .user-picker:hover { background: var(--bg-alt); border-color: var(--border-strong); }
+  .user-picker .role-tag {
+    font-size: 10px;
+    color: var(--text-2);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    background: var(--bg-alt);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+  .user-picker .caret { color: var(--text-3); font-size: 10px; }
+
+  /* Page header */
+  .page-header {
+    padding: 24px 20px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .page-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding-bottom: 14px;
+  }
+  .page-title {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text-1);
+  }
+  .page-subtitle {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--text-2);
+  }
+
+  .filter-pills {
+    display: flex;
+    gap: 2px;
+    background: var(--bg-alt);
+    padding: 3px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+  }
+  .filter-pills button {
+    padding: 5px 11px;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-2);
+    cursor: pointer;
+    border-radius: 5px;
+  }
+  .filter-pills button:hover { color: var(--text-1); }
+  .filter-pills button.active {
+    background: var(--bg);
+    color: var(--text-1);
+    box-shadow: 0 0 0 1px var(--border);
+  }
+  .filter-pills .count {
+    margin-left: 4px;
+    font-family: var(--font-mono);
+    color: var(--text-3);
+    font-size: 11px;
+  }
+
+  /* Main content */
+  .main {
+    padding: 20px;
+    max-width: 920px;
+  }
+
+  .day-section { margin-bottom: 28px; }
+  .day-section:last-child { margin-bottom: 12px; }
+
+  .day-label {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .day-label .name {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-1);
+    letter-spacing: -0.01em;
+  }
+  .day-label .date {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-3);
+  }
+  .day-label .count {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+  }
+
+  /* Job card */
+  .job-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .job-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: 138px 1fr auto;
+    gap: 16px;
+    align-items: center;
+    background: var(--bg);
+    transition: border-color 80ms;
+    position: relative;
+  }
+  .job-card:hover { border-color: var(--border-strong); }
+
+  /* Up next — the first scheduled job today */
+  .job-card.up-next {
+    border-left: 3px solid var(--primary);
+    padding-left: 14px;
+    background: linear-gradient(90deg, var(--primary-bg) 0%, var(--bg) 60%);
+  }
+  .job-card.up-next .quote-title {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .up-next-tag {
+    position: absolute;
+    top: -8px;
+    left: 14px;
+    background: var(--primary);
+    color: white;
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 2px 7px;
+    border-radius: 3px;
+    font-family: var(--font-body);
+  }
+
+  .job-time {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-1);
+    line-height: 1.35;
+  }
+  .job-time .relative {
+    font-family: var(--font-body);
+    font-size: 11px;
+    color: var(--text-3);
+    margin-top: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 500;
+  }
+
+  .job-body {
+    min-width: 0;
+  }
+  .job-body .quote-title {
+    font-weight: 500;
+    color: var(--text-1);
+    font-size: 14px;
+    letter-spacing: -0.005em;
+    margin-bottom: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .job-body .meta {
+    font-size: 12px;
+    color: var(--text-2);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .job-body .meta .sep { color: var(--text-3); }
+  .job-body .meta .id {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-3);
+  }
+
+  .job-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-family: var(--font-body);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .badge::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .badge.scheduled {
+    color: var(--status-scheduled);
+    background: var(--status-scheduled-bg);
+  }
+  .badge.completed {
+    color: var(--status-completed);
+    background: var(--status-completed-bg);
+  }
+
+  .btn {
+    padding: 6px 11px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    background: var(--bg);
+    color: var(--text-1);
+    transition: all 80ms;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg-alt); border-color: var(--border-strong); }
+  .btn-primary {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+  .btn-primary:hover {
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+  }
+
+  /* Completed state */
+  .job-card.completed {
+    background: var(--bg-alt);
+    border-style: dashed;
+  }
+  .job-card.completed .quote-title { color: var(--text-2); }
+  .job-card.completed .job-time { color: var(--text-2); }
+
+  .completed-stamp {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-3);
+    text-align: right;
+    line-height: 1.35;
+  }
+  .completed-stamp .label {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 9.5px;
+    font-weight: 500;
+    color: var(--text-3);
+    font-family: var(--font-body);
+    margin-bottom: 2px;
+    display: block;
+  }
+
+  /* Day-at-a-glance bar (mirrors dispatch's conflict timeline language) */
+  .day-overview {
+    margin-bottom: 18px;
+  }
+  .day-overview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .day-overview-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-2);
+    font-weight: 600;
+  }
+  .day-overview-stats {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-3);
+  }
+  .day-overview-stats b {
+    color: var(--text-1);
+    font-weight: 500;
+  }
+  .day-bar {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 12px 18px;
+  }
+  .day-bar-track {
+    position: relative;
+    height: 32px;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        transparent 0,
+        transparent calc(10% - 1px),
+        var(--border) calc(10% - 1px),
+        var(--border) 10%
+      );
+    background-color: var(--bg-alt);
+    border-radius: 4px;
+  }
+  .day-block {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: 3px;
+    padding: 4px 8px;
+    font-size: 11px;
+    line-height: 1.2;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+    font-weight: 500;
+  }
+  .day-block.scheduled {
+    background: var(--status-scheduled-bg);
+    color: var(--status-scheduled);
+    border: 1px solid var(--status-scheduled);
+  }
+  .day-block.completed-block {
+    background: var(--status-completed-bg);
+    color: var(--status-completed);
+    border: 1px solid var(--status-completed);
+  }
+  .now-marker {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 2px;
+    background: var(--text-1);
+    z-index: 3;
+  }
+  .now-marker::before {
+    content: 'NOW';
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--text-1);
+    letter-spacing: 0.08em;
+    background: var(--bg);
+    padding: 0 3px;
+  }
+  .hour-axis {
+    position: relative;
+    margin-top: 6px;
+    height: 14px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-3);
+  }
+  .hour-tick {
+    position: absolute;
+    transform: translateX(-50%);
+    top: 0;
+  }
+
+  /* Empty state */
+  .empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--text-3);
+    font-size: 13px;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    font-family: var(--font-mono);
+  }
+  .empty .icon {
+    display: block;
+    font-size: 22px;
+    color: var(--text-3);
+    margin-bottom: 6px;
+    opacity: 0.5;
+    font-family: var(--font-body);
+  }
+
+  @media (max-width: 720px) {
+    .job-card { grid-template-columns: 1fr; gap: 8px; }
+    .job-actions { justify-content: flex-end; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-left">
+      <div class="brand">sched<span class="dot">·</span>notify</div>
+      <nav class="top-nav">
+        <a href="dispatch.html">Dispatch</a>
+        <a href="schedule.html" class="active">My Schedule</a>
+      </nav>
+    </div>
+    <div class="user-picker">
+      <span class="role-tag">Technician</span>
+      <span>Alex Rivera</span>
+      <span class="caret">▾</span>
+    </div>
+  </header>
+
+  <div class="page-header">
+    <div class="page-title-row">
+      <div>
+        <div class="page-title">My Schedule</div>
+        <div class="page-subtitle">3 jobs scheduled · 1 completed in last 7 days</div>
+      </div>
+      <div class="filter-pills">
+        <button class="active" data-filter="today">Today<span class="count">2</span></button>
+        <button data-filter="upcoming">Upcoming<span class="count">3</span></button>
+        <button data-filter="completed">Completed<span class="count">2</span></button>
+      </div>
+    </div>
+  </div>
+
+  <main class="main" id="mainContent">
+    <!-- Today -->
+    <section class="day-section" data-section="today">
+      <div class="day-label">
+        <span class="name">Today</span>
+        <span class="date">Wed · 2026-04-29</span>
+        <span class="count">2 jobs</span>
+      </div>
+
+      <!-- Day-at-a-glance overview -->
+      <div class="day-overview">
+        <div class="day-overview-header">
+          <span class="day-overview-label">Day at a glance</span>
+          <span class="day-overview-stats">
+            <b>0</b> done · <b>2</b> ahead · <b>4h</b> booked of 10h
+          </span>
+        </div>
+        <div class="day-bar">
+          <div class="day-bar-track">
+            <!-- 09:00–11:00 = left 10%, width 20% -->
+            <div class="day-block scheduled" style="left: 10%; width: 20%;" title="09:00 — 11:00 · Driveway sealing">
+              Driveway sealing
+            </div>
+            <!-- 14:00–16:00 = left 60%, width 20% -->
+            <div class="day-block scheduled" style="left: 60%; width: 20%;" title="14:00 — 16:00 · HVAC unit replacement">
+              HVAC replacement
+            </div>
+            <!-- Current time marker — 08:30 = 5% across (08:30 - 08:00 = 30min / 600min total) -->
+            <div class="now-marker" style="left: 5%;"></div>
+          </div>
+          <div class="hour-axis">
+            <span class="hour-tick" style="left: 0%;">08:00</span>
+            <span class="hour-tick" style="left: 20%;">10:00</span>
+            <span class="hour-tick" style="left: 40%;">12:00</span>
+            <span class="hour-tick" style="left: 60%;">14:00</span>
+            <span class="hour-tick" style="left: 80%;">16:00</span>
+            <span class="hour-tick" style="left: 100%;">18:00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="job-list">
+        <div class="job-card up-next">
+          <span class="up-next-tag">Up next</span>
+          <div class="job-time">
+            09:00 — 11:00<div class="relative">in 30m</div>
+          </div>
+          <div class="job-body">
+            <div class="quote-title">Driveway sealing</div>
+            <div class="meta">
+              <span>Wilson family</span>
+              <span class="sep">·</span>
+              <span>assigned by Sarah Chen</span>
+              <span class="sep">·</span>
+              <span class="id">jb_a04f</span>
+            </div>
+          </div>
+          <div class="job-actions">
+            <span class="badge scheduled">scheduled</span>
+            <button class="btn btn-primary" onclick="markComplete(this)">Mark complete</button>
+          </div>
+        </div>
+
+        <div class="job-card">
+          <div class="job-time">
+            14:00 — 16:00<div class="relative">in 5h 30m</div>
+          </div>
+          <div class="job-body">
+            <div class="quote-title">HVAC unit replacement</div>
+            <div class="meta">
+              <span>Riverside Apartments</span>
+              <span class="sep">·</span>
+              <span>assigned by Marcus Johnson</span>
+              <span class="sep">·</span>
+              <span class="id">jb_e9c1</span>
+            </div>
+          </div>
+          <div class="job-actions">
+            <span class="badge scheduled">scheduled</span>
+            <button class="btn btn-primary" onclick="markComplete(this)">Mark complete</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tomorrow -->
+    <section class="day-section" data-section="upcoming">
+      <div class="day-label">
+        <span class="name">Tomorrow</span>
+        <span class="date">Thu · 2026-04-30</span>
+        <span class="count">1 job</span>
+      </div>
+
+      <div class="job-list">
+        <div class="job-card">
+          <div class="job-time">
+            10:00 — 12:00<div class="relative">+ 1 day</div>
+          </div>
+          <div class="job-body">
+            <div class="quote-title">Roof inspection</div>
+            <div class="meta">
+              <span>Garcia residence</span>
+              <span class="sep">·</span>
+              <span>assigned by Priya Patel</span>
+              <span class="sep">·</span>
+              <span class="id">jb_3b87</span>
+            </div>
+          </div>
+          <div class="job-actions">
+            <span class="badge scheduled">scheduled</span>
+            <button class="btn btn-primary" onclick="markComplete(this)">Mark complete</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recently completed -->
+    <section class="day-section" data-section="completed">
+      <div class="day-label">
+        <span class="name">Recently completed</span>
+        <span class="date">last 7 days</span>
+        <span class="count">2 jobs</span>
+      </div>
+
+      <div class="job-list">
+        <div class="job-card completed">
+          <div class="job-time">
+            13:00 — 15:00<div class="relative">yesterday</div>
+          </div>
+          <div class="job-body">
+            <div class="quote-title">Plumbing repair</div>
+            <div class="meta">
+              <span>Anderson home</span>
+              <span class="sep">·</span>
+              <span>assigned by Sarah Chen</span>
+              <span class="sep">·</span>
+              <span class="id">jb_7c2a</span>
+            </div>
+          </div>
+          <div class="completed-stamp">
+            <span class="label">completed</span>
+            2026-04-28 14:52
+          </div>
+        </div>
+
+        <div class="job-card completed">
+          <div class="job-time">
+            10:00 — 12:00<div class="relative">3 days ago</div>
+          </div>
+          <div class="job-body">
+            <div class="quote-title">Window screen replacement</div>
+            <div class="meta">
+              <span>Hartman family</span>
+              <span class="sep">·</span>
+              <span>assigned by Sarah Chen</span>
+              <span class="sep">·</span>
+              <span class="id">jb_5e91</span>
+            </div>
+          </div>
+          <div class="completed-stamp">
+            <span class="label">completed</span>
+            2026-04-26 11:38
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function markComplete(btn) {
+      const card = btn.closest('.job-card');
+      const actions = card.querySelector('.job-actions');
+      const now = new Date();
+      const stamp = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      card.classList.add('completed');
+      actions.innerHTML = `
+        <div class="completed-stamp">
+          <span class="label">completed</span>
+          ${stamp}
+        </div>
+      `;
+    }
+
+    // Filter pills — show/hide sections by data-filter
+    const FILTER_VISIBLE = {
+      today:     ['today'],
+      upcoming:  ['today', 'upcoming'],
+      completed: ['completed'],
+    };
+    document.querySelectorAll('.filter-pills button').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.filter-pills button').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        const visible = FILTER_VISIBLE[b.dataset.filter] || [];
+        document.querySelectorAll('.day-section').forEach(s => {
+          s.style.display = visible.includes(s.dataset.section) ? '' : 'none';
+        });
+      });
+    });
+  </script>
+</body>
+</html>

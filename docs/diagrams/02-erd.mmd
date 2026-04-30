@@ -1,0 +1,49 @@
+erDiagram
+    MANAGER ||--o{ JOB : "schedules"
+    TECHNICIAN ||--o{ JOB : "performs"
+    QUOTE ||--o{ JOB : "history (uq_job_quote_active = max 1 active)"
+    JOB ||--o{ NOTIFICATION : "fan-out · ON DELETE CASCADE"
+
+    MANAGER {
+        uuid id PK
+        varchar name
+        varchar email "uq_manager_email_active (partial)"
+        json features
+        timestamptz deleted_at "soft delete"
+    }
+    TECHNICIAN {
+        uuid id PK
+        varchar name
+        varchar email "uq_technician_email_active (partial)"
+        json features
+        timestamptz deleted_at
+    }
+    QUOTE {
+        uuid id PK
+        varchar title
+        varchar customer_name
+        varchar status "open|scheduled|completed|cancelled"
+        timestamptz deleted_at
+    }
+    JOB {
+        uuid id PK
+        uuid quote_id FK
+        uuid technician_id FK
+        uuid manager_id FK
+        timestamptz start_at "EXCLUDE GiST per technician"
+        timestamptz end_at "CHECK end - start = 2h"
+        varchar status "scheduled|completed|cancelled"
+        int revision "OCC token"
+        timestamptz deleted_at
+    }
+    NOTIFICATION {
+        uuid id PK
+        uuid job_id FK
+        varchar kind "job_assigned|job_updated|job_completed"
+        varchar recipient_type "manager|technician"
+        uuid recipient_id
+        json payload
+        timestamptz delivered_at "NULL = pending (outbox)"
+        int delivery_attempts
+        text last_error
+    }

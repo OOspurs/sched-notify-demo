@@ -1,0 +1,53 @@
+---
+title: sched-notify — system architecture
+---
+flowchart TB
+    Browser[("Browser<br/>cookie: sched_current_user")]:::external
+
+    subgraph Web["① Web tier — Next.js 15 App Router"]
+        direction LR
+        RSC["RSC pages<br/>/dispatch · /schedule · /manage"]:::ui
+        Routes["Route handlers<br/>POST /api/jobs · :id/cancel · :id/complete"]:::ui
+        Zod["Zod boundary<br/>validators.ts"]:::control
+        Auth["Auth check<br/>auth.ts"]:::control
+    end
+
+    subgraph Svc["② Service layer — single mutation surface"]
+        direction LR
+        Tx["withTransaction<br/>RepeatableRead · 10s"]:::control
+        Assign["assignment.ts<br/>assignQuote · cancelJob"]:::process
+        JobsSvc["jobs.ts<br/>completeJob"]:::process
+        Out["outbox.ts<br/>writeNotification"]:::process
+    end
+
+    subgraph Data["③ Postgres 16 + Prisma 7"]
+        direction LR
+        DB[("manager · technician · quote<br/>job · notification")]:::store
+        Inv["⭐ Layer-1 invariants<br/>EXCLUDE GiST · CHECK · FK<br/>partial unique indexes"]:::headline
+    end
+
+    Worker["workers/outbox.ts<br/>SKIP LOCKED drain<br/>⚠ planned · not implemented"]:::planned
+
+    Browser ==>|fetch JSON| Routes
+    Browser -->|HTTP + cookie| RSC
+    Routes --> Zod
+    Routes --> Auth
+    Routes ==> Tx
+    RSC -. read-only .-> JobsSvc
+    Tx ==> Assign
+    Tx ==> JobsSvc
+    Assign ==> Out
+    JobsSvc ==> Out
+    Assign ==> DB
+    JobsSvc ==> DB
+    Out ==> DB
+    DB === Inv
+    Worker -. polls .-> DB
+
+    classDef external fill:#FAFAFA,stroke:#616161,color:#000,stroke-width:1px
+    classDef ui fill:#E3F2FD,stroke:#1565C0,color:#0D47A1,stroke-width:1.5px
+    classDef process fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20,stroke-width:1.5px
+    classDef control fill:#F3E5F5,stroke:#6A1B9A,color:#4A148C,stroke-width:1.5px
+    classDef store fill:#FFF9C4,stroke:#EF6C00,color:#E65100,stroke-width:2px
+    classDef headline fill:#FFE082,stroke:#E65100,color:#BF360C,stroke-width:2.5px
+    classDef planned fill:#FFEBEE,stroke:#B71C1C,color:#B71C1C,stroke-width:1.5px,stroke-dasharray:6 4

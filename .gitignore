@@ -1,0 +1,39 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js
+.next/
+out/
+
+# environment
+.env
+.env.local
+.env.*.local
+
+# Prisma
+prisma/migrations/dev.db
+
+# OS
+.DS_Store
+Thumbs.db
+
+# editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# testing
+coverage/
+
+# TypeScript incremental
+tsconfig.tsbuildinfo
+
+# agent run artifacts
+.artifacts/
+subagent.log
+.gstack/
+.playwright-mcp/
+
+/src/generated/prisma

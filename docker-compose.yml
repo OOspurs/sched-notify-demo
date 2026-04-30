@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: schednotify
+      POSTGRES_PASSWORD: schednotify_dev
+      POSTGRES_DB: sched_notify
+    ports: ['5436:5432']
+    volumes: ['db-data:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U schednotify']
+      interval: 2s
+      timeout: 3s
+      retries: 10
+
+  web:
+    build: .
+    command: pnpm dev
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://schednotify:schednotify_dev@db:5432/sched_notify
+    ports: ['3000:3000']
+    volumes: ['.:/app', '/app/node_modules']
+
+  worker:
+    build: .
+    command: pnpm tsx src/workers/outbox.ts
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://schednotify:schednotify_dev@db:5432/sched_notify
+    volumes: ['.:/app', '/app/node_modules']
+
+volumes:
+  db-data:

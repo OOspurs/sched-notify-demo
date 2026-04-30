@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Manager {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @db.VarChar(255)
+  email     String    @db.VarChar(255)
+  features  Json?
+  createdBy String?   @map("created_by") @db.Uuid
+  updatedBy String?   @map("updated_by") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+  jobs      Job[]
+
+  @@map("manager")
+}
+
+model Technician {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @db.VarChar(255)
+  email     String    @db.VarChar(255)
+  features  Json?
+  createdBy String?   @map("created_by") @db.Uuid
+  updatedBy String?   @map("updated_by") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+  jobs      Job[]
+
+  @@map("technician")
+}
+
+model Quote {
+  id           String    @id @default(uuid()) @db.Uuid
+  title        String    @db.VarChar(255)
+  description  String?   @db.Text
+  customerName String?   @map("customer_name") @db.VarChar(255)
+  status       String    @default("open") @db.VarChar(20)
+  features     Json?
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+  jobs         Job[]
+
+  @@map("quote")
+}
+
+model Job {
+  id            String    @id @default(uuid()) @db.Uuid
+  quoteId       String    @map("quote_id") @db.Uuid
+  technicianId  String    @map("technician_id") @db.Uuid
+  managerId     String    @map("manager_id") @db.Uuid
+  startAt       DateTime  @map("start_at") @db.Timestamptz
+  endAt         DateTime  @map("end_at") @db.Timestamptz
+  status        String    @default("scheduled") @db.VarChar(20)
+  features      Json?
+  revision      Int       @default(0)
+  createdBy     String?   @map("created_by") @db.Uuid
+  updatedBy     String?   @map("updated_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz
+  quote         Quote         @relation(fields: [quoteId], references: [id], onDelete: Restrict)
+  technician    Technician    @relation(fields: [technicianId], references: [id], onDelete: Restrict)
+  manager       Manager       @relation(fields: [managerId], references: [id], onDelete: Restrict)
+  notifications Notification[]
+
+  @@map("job")
+}
+
+model Notification {
+  id               String    @id @default(uuid()) @db.Uuid
+  kind             String    @db.VarChar(50)
+  recipientType    String    @map("recipient_type") @db.VarChar(20)
+  recipientId      String    @map("recipient_id") @db.Uuid
+  jobId            String    @map("job_id") @db.Uuid
+  payload          Json
+  deliveredAt      DateTime? @map("delivered_at") @db.Timestamptz
+  deliveryAttempts Int       @default(0) @map("delivery_attempts")
+  lastError        String?   @map("last_error") @db.Text
+  createdBy        String?   @map("created_by") @db.Uuid
+  updatedBy        String?   @map("updated_by") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  job              Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@map("notification")
+}

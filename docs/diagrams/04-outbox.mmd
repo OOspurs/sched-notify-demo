@@ -1,0 +1,27 @@
+flowchart TB
+    subgraph WriteSide["WRITE side — implemented (synchronous, in-tx)"]
+        direction LR
+        Mut["Mutation triggers<br/>assignQuote · completeJob"]:::process
+        Out["outbox.writeNotification(tx, n)"]:::process
+        N[("notification table<br/>delivered_at = NULL<br/>delivery_attempts = 0")]:::store
+        Mut ==> Out
+        Out ==> N
+    end
+
+    subgraph DrainSide["DRAIN side — documented, not yet implemented"]
+        direction LR
+        W["workers/outbox.ts<br/>1s tick"]:::planned
+        Q["SELECT * FROM notification<br/>WHERE delivered_at IS NULL<br/>FOR UPDATE SKIP LOCKED LIMIT 50"]:::planned
+        Sink["deliver — log.info(n)<br/>(swap for SES / FCM / SMS later)"]:::planned
+        Upd["on success: UPDATE delivered_at = now()<br/>on failure: attempts++ · last_error"]:::planned
+        W --> Q
+        Q --> Sink
+        Sink --> Upd
+    end
+
+    N -. polled by .-> Q
+    Upd -. writes back to .-> N
+
+    classDef process fill:#E8F5E9,stroke:#388E3C,color:#000
+    classDef store fill:#FFF9C4,stroke:#F57C00,color:#000
+    classDef planned fill:#FFEBEE,stroke:#B71C1C,color:#000,stroke-dasharray:6 4

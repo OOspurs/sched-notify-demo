@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+/* Design tokens — lifted verbatim from docs/design-docs/frontend/ prototypes */
+:root {
+  --bg: #ffffff;
+  --bg-alt: #F8FAFC;
+  --bg-hover: #F1F5F9;
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --text-1: #0F172A;
+  --text-2: #475569;
+  --text-3: #94A3B8;
+  --primary: #4F46E5;
+  --primary-hover: #4338CA;
+  --primary-bg: #EEF2FF;
+  --status-scheduled: #3B82F6;
+  --status-scheduled-bg: #DBEAFE;
+  --status-completed: #10B981;
+  --status-completed-bg: #D1FAE5;
+  --status-conflict: #DC2626;
+  --status-conflict-bg: #FEE2E2;
+
+  /* shadcn color system mapped to our tokens */
+  --background: var(--bg);
+  --foreground: var(--text-1);
+  --card: var(--bg);
+  --card-foreground: var(--text-1);
+  --popover: var(--bg);
+  --popover-foreground: var(--text-1);
+  --primary-foreground: #ffffff;
+  --secondary: var(--bg-alt);
+  --secondary-foreground: var(--text-2);
+  --muted: var(--bg-alt);
+  --muted-foreground: var(--text-3);
+  --accent: var(--bg-hover);
+  --accent-foreground: var(--text-1);
+  --destructive: var(--status-conflict);
+  --destructive-foreground: #ffffff;
+  --input: var(--border);
+  --ring: var(--primary);
+  --radius: 6px;
+}
+
+/* Tailwind v4 theme — maps CSS vars to utility classes */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Extended palette from design tokens */
+  --color-bg: var(--bg);
+  --color-bg-alt: var(--bg-alt);
+  --color-bg-hover: var(--bg-hover);
+  --color-border-strong: var(--border-strong);
+  --color-ink-1: var(--text-1);
+  --color-ink-2: var(--text-2);
+  --color-ink-3: var(--text-3);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-bg: var(--primary-bg);
+  --color-scheduled: var(--status-scheduled);
+  --color-scheduled-bg: var(--status-scheduled-bg);
+  --color-completed: var(--status-completed);
+  --color-completed-bg: var(--status-completed-bg);
+  --color-conflict: var(--status-conflict);
+  --color-conflict-bg: var(--status-conflict-bg);
+
+  /* Font families */
+  --font-display: 'Geist', 'Inter', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --radius-md: var(--radius);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-1);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}

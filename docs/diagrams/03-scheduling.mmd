@@ -1,0 +1,35 @@
+---
+title: POST /api/jobs — conflict detection
+---
+sequenceDiagram
+    actor M as Manager
+    participant R as POST /api/jobs<br/>route.ts
+    participant B as Boundary<br/>Zod + Auth
+    participant S as Service tx<br/>withTransaction →<br/>assignQuote
+    participant DB as Postgres<br/>EXCLUDE · CHECK · FK
+
+    M->>R: {quoteId, technicianId, startAt}
+    R->>B: validate + authn/authz
+    B-->>R: ok (or 400 / 401 / 403)
+    R->>S: begin tx
+    S->>DB: INSERT job<br/>endAt = startAt + 2h
+
+    alt overlap (same technician)
+        DB-->>S: 23P01 exclusion_violation
+        S-->>R: ConflictError('slot_taken')
+        R-->>M: 409 {error:'slot_taken', window}
+    else quote already assigned
+        DB-->>S: P2002 / uq_job_quote_active
+        S-->>R: ConflictError('quote_already_assigned')
+        R-->>M: 409 {error:'quote_already_assigned'}
+    else stale FK
+        DB-->>S: P2003
+        S-->>R: ConflictError('stale_reference')
+        R-->>M: 409 {error:'stale_reference'}
+    else success ✓
+        DB-->>S: row inserted
+        S->>DB: UPDATE quote → 'scheduled'
+        S->>DB: INSERT notification<br/>(delivered_at = NULL)
+        S-->>R: commit · return job
+        R-->>M: 201 job
+    end
